@@ -96,6 +96,7 @@ const Footer = () => {
             </div>
           </div>
 
+
           {/* Sitemap (2 cols) */}
           <div className="lg:col-span-2 space-y-3.5">
             <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-brand-red block">
