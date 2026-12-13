@@ -31,12 +31,15 @@ build output directory. Set these variables in the Pages project settings:
 Cloudflare Pages Functions are covered by the Workers Free plan quota, subject
 to its daily request limit.
 
-For local browser testing, create `.env.local` in the repository root with
-`RESEND_API_KEY`, `CONTACT_TO_EMAIL`, and optionally `RESEND_FROM_EMAIL`, then
-run `npm run dev`. The Vite development server sends the request to Resend; the
-API key is not sent to the browser. Do not prefix it with `VITE_` or commit
-`.env.local`. The `.dev.vars.example` file is a Wrangler example and its
-placeholder value cannot send email.
+In Cloudflare Pages, open the project settings and add these under **Builds >
+Variables and Secrets** for the Production environment:
+
+- `RESEND_API_KEY`: add as a secret
+- `CONTACT_TO_EMAIL`: the inbox that should receive inquiries
+- `RESEND_FROM_EMAIL`: optional; defaults to Resend's onboarding sender for testing
+
+These settings are available to the Pages Function at runtime and take effect
+after the next deployment. Do not prefix the API key with `VITE_`.
 
 Resend's onboarding sender is for testing to your verified account address;
 configure a sender on a verified domain before sending to other recipients.
