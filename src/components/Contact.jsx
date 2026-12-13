@@ -11,6 +11,8 @@ const Contact = () => {
     message: '',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const topics = [
     'Web Application',
@@ -23,10 +25,32 @@ const Contact = () => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
-    setFormData({ name: '', email: '', message: '' });
+    setIsSubmitting(true);
+    setSubmitError('');
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...formData, topic: selectedTopic }),
+      });
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Unable to send your message. Please try again.');
+      }
+
+      setSubmitted(true);
+      setFormData({ name: '', email: '', message: '' });
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : 'Unable to send your message. Please try again.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -184,7 +208,7 @@ const Contact = () => {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-6" aria-busy={isSubmitting}>
                 <div className="space-y-2.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-brand-dark block">
                     Topic
@@ -261,11 +285,17 @@ const Contact = () => {
                 </div>
 
                 <div className="pt-2">
+                  {submitError && (
+                    <p role="alert" className="mb-4 text-sm text-brand-red">
+                      {submitError}
+                    </p>
+                  )}
                   <button
                     type="submit"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 h-13 px-9 rounded-full bg-brand-red hover:bg-brand-redHover text-white text-sm font-bold tracking-wide transition-colors duration-200 cursor-pointer group"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-3 h-13 px-9 rounded-full bg-brand-red hover:bg-brand-redHover disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold tracking-wide transition-colors duration-200 cursor-pointer group"
                   >
-                    <span>Send Message</span>
+                    <span>{isSubmitting ? 'Sending...' : 'Send Message'}</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </button>
                 </div>
