@@ -23,7 +23,8 @@ server-side.
 
 The Cloudflare build command is `npm run build`; `wrangler.jsonc` configures
 `dist` as the static assets directory for the existing `npx wrangler deploy`
-deployment command.
+deployment command. It also sets `keep_vars` so Wrangler deployments retain
+variables configured in the Cloudflare dashboard.
 
 In Cloudflare Workers & Pages, open Worker `taran` and add these under
 **Settings > Variables and Secrets** for the Production environment:
@@ -37,6 +38,8 @@ These are runtime variables available to the Worker as `env.*`. Do not use a
 `VITE_` prefix or configure the key only as a build-time variable. Resend's
 onboarding sender is for testing to your verified account address; configure a
 sender on a verified domain before sending to other recipients.
+Keep the API key as a Cloudflare secret; do not put its value in `wrangler.jsonc`
+or commit it to the repository.
 
 For local development, set the same variables in the ignored `.dev.vars` file
 and run `npm run dev`. The Vite server invokes the same handler locally, keeping

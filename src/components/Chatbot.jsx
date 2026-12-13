@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle, MessageCircle, Send, X } from 'lucide-react';
+import { MessageCircle, Send, X } from 'lucide-react';
 
 const CHAT_API_URL = 'https://taran-rag-backend.staranveer178.workers.dev';
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState([
     {
       id: 0,
@@ -27,23 +26,21 @@ const Chatbot = () => {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, isLoading]);
-
-  const addMessage = (sender, text) => {
-    setMessages((current) => [
-      ...current,
-      { id: nextMessageId.current++, sender, text },
-    ]);
-  };
+  }, [messages]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     const message = input.trim();
-    if (!message || isLoading) return;
+    if (!message) return;
 
-    addMessage('user', message);
+    const userMessageId = nextMessageId.current++;
+    const replyMessageId = nextMessageId.current++;
+    setMessages((current) => [
+      ...current,
+      { id: userMessageId, sender: 'user', text: message },
+      { id: replyMessageId, sender: 'bot', status: 'pending', text: '' },
+    ]);
     setInput('');
-    setIsLoading(true);
 
     try {
       const response = await fetch(CHAT_API_URL, {
@@ -64,12 +61,26 @@ const Chatbot = () => {
         throw new Error('The chat service returned no response.');
       }
 
-      addMessage('bot', reply);
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === replyMessageId
+            ? { ...item, status: 'complete', text: reply }
+            : item,
+        ),
+      );
     } catch (error) {
       console.error('Chatbot request failed:', error);
-      addMessage('bot', 'Unable to connect right now. Please try again.');
-    } finally {
-      setIsLoading(false);
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === replyMessageId
+            ? {
+                ...item,
+                status: 'error',
+                text: 'Unable to connect right now. Please try again.',
+              }
+            : item,
+        ),
+      );
     }
   };
 
@@ -84,38 +95,50 @@ const Chatbot = () => {
         id="taran-chat-window"
         role="dialog"
         aria-labelledby="taran-chat-title"
-        className={`${isOpen ? 'flex' : 'hidden'} w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl`}
-        style={{ height: 'min(32rem, calc(100dvh - 7rem))' }}
+        className={`${isOpen ? 'flex' : 'hidden'} chat-window w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl`}
       >
-          <header className="flex items-center justify-between bg-brand-dark px-4 py-3.5 text-white">
-            <div>
-              <h2 id="taran-chat-title" className="text-sm font-bold">
-                Taran&apos;s AI Assistant
-              </h2>
-              <p className="mt-0.5 text-xs text-zinc-300">
-                Ask about skills, projects, and experience
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={closeChat}
-              aria-label="Close chat"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </header>
-
-          <div
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-zinc-50 p-4"
-            aria-live="polite"
-            aria-relevant="additions text"
+        <header className="flex items-center justify-between bg-brand-dark px-4 py-3.5 text-white">
+          <div>
+            <h2 id="taran-chat-title" className="text-sm font-bold">
+              Taran&apos;s AI Assistant
+            </h2>
+            <p className="mt-0.5 text-xs text-zinc-300">
+              Ask about skills, projects, and experience
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={closeChat}
+            aria-label="Close chat"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
+            <X className="h-5 w-5" />
+          </button>
+        </header>
+
+        <div
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-zinc-50 p-4"
+          aria-live="polite"
+          aria-relevant="additions text"
+        >
+          {messages.map((message) => (
+            <div
+              key={message.id}
+              className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
+              {message.status === 'pending' ? (
+                <div
+                  className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-brand-muted"
+                  role="status"
+                >
+                  <span>Typing</span>
+                  <span aria-hidden="true" className="flex items-center gap-1">
+                    <span className="chat-typing-dot" />
+                    <span className="chat-typing-dot" />
+                    <span className="chat-typing-dot" />
+                  </span>
+                </div>
+              ) : (
                 <p
                   className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                     message.sender === 'user'
@@ -125,51 +148,39 @@ const Chatbot = () => {
                 >
                   {message.text}
                 </p>
-              </div>
-            ))}
+              )}
+            </div>
+          ))}
+          <div ref={messagesEndRef} />
+        </div>
 
-            {isLoading && (
-              <div className="flex justify-start">
-                <div
-                  className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-brand-muted"
-                  role="status"
-                >
-                  <LoaderCircle className="h-4 w-4 animate-spin text-brand-red" />
-                  Thinking...
-                </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          <form
-            onSubmit={handleSubmit}
-            className="flex items-center gap-2 border-t border-zinc-200 bg-white p-3"
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-center gap-2 border-t border-zinc-200 bg-white p-3"
+        >
+          <label htmlFor="taran-chat-input" className="sr-only">
+            Type your message
+          </label>
+          <input
+            ref={inputRef}
+            id="taran-chat-input"
+            type="text"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="Ask me something..."
+            autoComplete="off"
+            maxLength={2000}
+            className="h-11 min-w-0 flex-1 rounded-full border border-zinc-200 bg-brand-surface px-4 text-sm text-brand-dark outline-none transition-colors placeholder:text-zinc-400 focus:border-brand-red focus:bg-white"
+          />
+          <button
+            type="submit"
+            aria-label="Send message"
+            disabled={!input.trim()}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-red text-white transition-colors hover:bg-brand-redHover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <label htmlFor="taran-chat-input" className="sr-only">
-              Type your message
-            </label>
-            <input
-              ref={inputRef}
-              id="taran-chat-input"
-              type="text"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask me something..."
-              autoComplete="off"
-              maxLength={2000}
-              disabled={isLoading}
-              className="h-11 min-w-0 flex-1 rounded-full border border-zinc-200 bg-brand-surface px-4 text-sm text-brand-dark outline-none transition-colors placeholder:text-zinc-400 focus:border-brand-red focus:bg-white disabled:opacity-60"
-            />
-            <button
-              type="submit"
-              aria-label="Send message"
-              disabled={isLoading || !input.trim()}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-red text-white transition-colors hover:bg-brand-redHover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </form>
+            <Send className="h-4 w-4" />
+          </button>
+        </form>
       </section>
 
       <button
