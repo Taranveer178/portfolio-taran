@@ -43,3 +43,7 @@ after the next deployment. Do not prefix the API key with `VITE_`.
 
 Resend's onboarding sender is for testing to your verified account address;
 configure a sender on a verified domain before sending to other recipients.
+
+For local development, set the same variables in the ignored `.dev.vars` file
+and run `npm run dev`. The Vite server invokes the Pages Function locally, so
+the API key stays server-side.
