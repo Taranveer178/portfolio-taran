@@ -32,6 +32,7 @@ In Cloudflare Workers & Pages, open Worker `taran` and add these under
 - `CONTACT_TO_EMAIL`: the inbox that should receive inquiries
 - `RESEND_FROM_EMAIL`: optional; defaults to Resend's onboarding sender for testing
 
+
 These are runtime variables available to the Worker as `env.*`. Do not use a
 `VITE_` prefix or configure the key only as a build-time variable. Resend's
 onboarding sender is for testing to your verified account address; configure a
