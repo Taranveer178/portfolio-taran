@@ -10,7 +10,7 @@ const Chatbot = () => {
     {
       id: 0,
       sender: 'bot',
-      text: "Hello! Ask me anything about Taran's skills or projects.",
+      text: "hello!,I'm Taran's AI assistant. What's your name before we get started?",
     },
   ]);
   const nextMessageId = useRef(1);
